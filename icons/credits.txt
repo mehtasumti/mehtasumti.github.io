@@ -1,0 +1,5 @@
+Cloud architecture icons and tool marks
+Service icons from the Diagrams resource library, https://github.com/mingrammer/diagrams/tree/master/resources
+The Diagrams license accompanies this file. The AWS brand mark is sourced from https://github.com/gilbarbara/logos/blob/main/logos/aws.svg
+AWS architecture icon reference https://aws.amazon.com/architecture/icons/
+All marks belong to their respective owners. The diagrams illustrate the project designs and do not imply endorsement.
