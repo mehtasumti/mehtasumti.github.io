@@ -1,5 +1,12 @@
 Cloud architecture icons and tool marks
-Service icons from the Diagrams resource library, https://github.com/mingrammer/diagrams/tree/master/resources
+Third-party technology icons from the Diagrams resource library, https://github.com/mingrammer/diagrams/tree/master/resources
 The Diagrams license accompanies this file. The AWS brand mark is sourced from https://github.com/gilbarbara/logos/blob/main/logos/aws.svg
 AWS architecture icon reference https://aws.amazon.com/architecture/icons/
 All marks belong to their respective owners. The diagrams illustrate the project designs and do not imply endorsement.
+Azure, Terraform and Kubernetes logos from https://github.com/devicons/devicon (see devicon-license.txt).
+AWS digital badge art from Sumti Mehta's individual Credly credential pages.
+Microsoft role and fundamentals badges from Microsoft Learn certification media.
+AWS service icons in the diagrams and skills section are from the official AWS Architecture Icon Package, July 2026.
+https://aws.amazon.com/architecture/icons/
+The animation moves a flow indicator between fixed icons. Other brands identify technologies used in the projects.
+Additional logos for Python, SQLite, TensorFlow, Jenkins, JavaScript, Chrome and HTML5 from https://github.com/devicons/devicon under the included MIT license.

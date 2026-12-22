@@ -16,22 +16,19 @@ function lane([label,...nodes]){
  return '<div class="lane"><div class="lanelabel">'+label+'</div><div class="path">'+nodes.map(([key,desc])=>'<div class="node">'+icon(key)+'<b>'+(services[key]?.[1]||custom[key])+'</b><small>'+desc+'</small></div>').join('')+'</div></div>';
 }
 function link([label,path]){return '<a class="inline" target="_blank" rel="noopener" href="https://github.com/mehtasumti/'+path+'">'+ghIcon+label+'</a>'}
-function cards(type){
- $('#cards').innerHTML=projects.map((p,i)=>{
-  if(type!=='all'&&p.kind!==type&&!(type==='git'&&p.repos.length))return '';
-  const title=p.name.replaceAll('&','&amp;');
-  const source=p.repos.length?link(['Code',p.repos[0][1]]):'';
-  return `<article class="card"><div class="cover art${p.art}" aria-hidden="true"></div><div class="body"><span class="project-label">${p.label}</span><h3>${title}</h3><p>${p.summary}</p><div class="stack">${p.icons.map(key=>'<span>'+icon(key)+services[key][1]+'</span>').join('')}</div><div class="cardEnd"><button data-i="${i}" aria-label="View architecture for ${title}">View architecture</button>${source}</div></div></article>`;
- }).join('');
- $('#resultCount').textContent=$('#cards').children.length+' projects displayed';
-}
-cards('all');
-$('.filters').onclick=e=>{
- const trigger=e.target.closest('button');
- if(!trigger)return;
+function selectProjects(trigger){
  document.querySelectorAll('.filters button').forEach(b=>b.setAttribute('aria-pressed',String(b===trigger)));
- cards(trigger.dataset.type);
-};
+ const type=trigger.dataset.type;
+ let count=0;
+ document.querySelectorAll('#cards .card').forEach(card=>{
+  const p=projects[card.dataset.i];
+  card.hidden=!(type==='all'||type===p.kind||(type==='git'&&p.repos.length));
+  if(!card.hidden) count++;
+ });
+ $('#resultCount').textContent=(count===projects.length?'':count+' of ')+projects.length+' projects';
+}
+$('.filters').onclick=e=>{const b=e.target.closest('button');if(b)selectProjects(b)};
+document.querySelectorAll('a[href="#projects"]').forEach(el=>el.addEventListener('click',()=>selectProjects($('.filters [data-type=all]'))));
 function openDetail(html,isProject=false){
  modal.classList.toggle('project',isProject);
  modal.classList.toggle('exercise',!isProject);
@@ -40,15 +37,18 @@ function openDetail(html,isProject=false){
  modal.scrollTop=0;
  $('.close').focus({preventScroll:true});
 }
-$('#cards').onclick=e=>{
+$('#projects').onclick=e=>{
  if(e.target.closest('a'))return;
  const card=e.target.closest('.card');
  if(!card)return;
- const p=projects[Number(card.querySelector('button').dataset.i)];
- openDetail(`<div class="eyebrow">${p.label}</div><h2 id="detailtitle">${p.name}</h2><p>${p.summary}</p>
- ${p.repos.length?'<div class="sources">'+p.repos.map(link).join('')+'</div>':''}
+ openProject(Number(card.dataset.i));
+};
+function openProject(i){
+ const p=projects[i];
+ openDetail(`<div class="eyebrow">${p.label}</div><h2 id="detailtitle">${p.name}</h2><h3>Problem</h3><p>${p.problem}</p><h3>What I built</h3><p>${p.summary}</p><h3>Result</h3><p>${p.result}</p>
+ ${p.repos.length?'<div class="sources">'+p.repos.map(link).join('')+'</div>':'<a class="inline" href="Sumti-Mehta-Resume.pdf#page=2" target="_blank" rel="noopener">View project in resume ↗</a>'}
  <figure><figcaption><img src="icons/aws.svg" alt="AWS">Architecture overview</figcaption>${p.lanes.map(lane).join('')}</figure>
- <h3>Design decisions</h3><p>${p.decision}</p><h3>${p.kind==='ai'?'How the workflow behaves':'What I’d check'}</h3><p>${p.check}</p><h3>${p.lab?'Try the scenario':'What I’d do next'}</h3><p>${p.next}</p>${p.lab?'<button class="btn" data-case="0">Try the rollback simulation</button>':''}`,true);
+ <h3>Design decisions</h3><p>${p.decision}</p><h3>${p.kind==='ai'&&!p.flow?'How the workflow behaves':'What I’d check'}</h3><p>${p.check}</p><h3>${p.lab?'Try the scenario':'What I’d do next'}</h3><p>${p.next}</p>${p.lab?'<button class="btn" data-case="0">Try the rollback simulation</button>':''}`,true);
 };
 $('.close').onclick=()=>modal.close();
 modal.onclick=e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}};
@@ -63,7 +63,8 @@ document.addEventListener('click',e=>{if(!menu.contains(e.target))setMenu(false)
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){setMenu(false);menu.focus()}});
 function active(){
  const links=[...nav.querySelectorAll('a')];
- const current=links.filter(a=>$(a.hash).getBoundingClientRect().top<=window.innerHeight*.35).pop()||links[0];
+ const atEnd=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-3;
+ const current=atEnd?links.at(-1):links.filter(a=>$(a.hash).getBoundingClientRect().top<=window.innerHeight*.35).pop()||links[0];
  links.forEach(a=>a===current?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
 }
 window.addEventListener('scroll',active,{passive:true});active();
@@ -101,7 +102,7 @@ function showPicker(){
  $('.progress progress').value=completed.size;
  $('#picker').innerHTML=incidents.map((item,i)=>`<button data-select="${i}" aria-pressed="${i===currentCase}"><img alt="" src="icons/${item.icon}.png"><span><b>${item.title}</b><small>${item.service}</small></span>${completed.has(i)?'<span class="tick" aria-label="Solved">✓</span>':''}</button>`).join('');
  const item=incidents[currentCase];
- $('#brief').innerHTML=`<h3>${item.headline}</h3><p>${item.brief}</p>${chart(item)}<div class="lab-actions"><button class="btn" data-case="${currentCase}">${completed.has(currentCase)?'Play again':'Start scenario'}</button><button class="textbtn" data-random>Surprise me</button></div>`;
+ $('#brief').innerHTML=`<h3>${item.headline}</h3><p>${item.brief}</p>${chart(item)}<div class="lab-actions"><button class="btn" data-case="${currentCase}">${completed.has(currentCase)?'Play again':'Start the incident'}</button><button class="textbtn" data-random>Surprise me</button></div>`;
 }
 function choose(i){
  currentCase=i;
@@ -142,15 +143,25 @@ function evaluateAnswer(button){
  else detail.querySelector('[data-answer]:not(:disabled)').focus({preventScroll:true});
  panel.scrollIntoView({block:'nearest'});
 }
+const responses=[
+ [2,'I’d move traffic back to blue, run a checkout myself and watch errors recover. Then I’d add that exact checkout path to the next release test.'],
+ [0,'I’d compare the target group’s health check with the paths the new build serves, fix the mismatch and test the site through the load balancer.'],
+ [3,'I’d test a single object with the application role, narrow access to the required prefix and confirm that a different prefix still returns AccessDenied.'],
+ [1,'I’d check the message IDs before replaying the batch. Then I’d isolate failed records and test that processing an order twice still creates one order.'],
+ [3,'I’d compare NAT traffic with the backup schedule, verify the new storage route and check both the restored files and the next bill.'],
+ [4,'I’d inspect the retrieved chunks and document dates, refresh the index and rerun the original question. I’d check the citation against the new policy.']
+];
 function finish(){
  completed.add(currentCase);
+ const [related,action]=responses[currentCase];
+ showPicker();
  try{localStorage.setItem(progressKey,JSON.stringify([...completed]))}catch{}
  const item=incidents[currentCase];
  let next=(currentCase+1)%incidents.length;
  if(completed.size<incidents.length)while(completed.has(next))next=(next+1)%incidents.length;
  openDetail(`<div class="eyebrow">Simulation complete</div><h2 id="detailtitle">${item.title}</h2>
  <div class="readout"><div>First try<strong>${2-mistakes.size} of 2</strong></div><div>Cases solved<strong>${completed.size} of ${incidents.length}</strong></div></div>
- <h3>What to remember</h3><p>${item.lesson}</p>
+ <h3>How I’d handle this in real life</h3><p>${action}</p><button class="textbtn" data-related="${related}">Explore ${projects[related].name} →</button>
  <h3>Decision recap</h3><ol class="recap">${item.steps.map((row,i)=>`<li>${row[row[2]+3][0]}<small>${mistakes.has(i)?'Solved after a retry':'Correct on the first try'}</small></li>`).join('')}</ol>
  <div class="lab-actions"><button class="btn" data-case="${next}">Next scenario</button><button class="textbtn" data-restart>Play again</button><button class="textbtn" data-exit>All cases</button></div>`);
 }
@@ -158,6 +169,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button');
  if(!b)return;
  if(b.hasAttribute('data-case'))start(Number(b.dataset.case));
+ else if(b.hasAttribute('data-related'))openProject(Number(b.dataset.related));
  else if(b.hasAttribute('data-random')){
   const others=incidents.map((_,i)=>i).filter(i=>i!==currentCase);
   const remaining=others.filter(i=>!completed.has(i));
@@ -175,3 +187,42 @@ modal.addEventListener('close',()=>{
  if(returnToPicker)$('#brief [data-case]').focus({preventScroll:true});
 });
 showPicker();
+
+document.documentElement.classList.add('ready');
+
+// A cross-post counts once. Its headline follows the selected publication.
+$('.pubfilters').addEventListener('click',e=>{
+ const trigger=e.target.closest('[data-pub]');
+ if(!trigger)return;
+ const publisher=trigger.dataset.pub;
+ document.querySelectorAll('[data-pub]').forEach(b=>b.setAttribute('aria-pressed',String(b===trigger)));
+ let visible=0;
+ document.querySelectorAll('#blog .post').forEach(post=>{
+  const links=[...post.querySelectorAll('[data-publisher]')];
+  const selected=links.find(a=>publisher==='All'||a.dataset.publisher===publisher);
+  post.hidden=!selected;
+  if(!selected)return;
+  visible++;
+  post.querySelector('h3 a').href=selected.href;
+  links.forEach(a=>a.hidden=publisher!=='All'&&a!==selected);
+ });
+ $('#article-count').textContent=visible+' articles';
+});
+
+// Default to still images without JavaScript or when the OS requests less motion.
+const motionControl=$('.motion');
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+const covers=[...document.querySelectorAll('img[data-gif]')];
+function displayFlows(playing){
+ covers.forEach(img=>{
+  if(!img.dataset.still)img.dataset.still=img.getAttribute('src');
+  img.src=playing?img.dataset.gif:img.dataset.still;
+ });
+ motionControl.dataset.playing=String(playing);
+ motionControl.querySelector('b').textContent=playing?'Pause GIFs':'Play GIFs';
+ motionControl.setAttribute('aria-label',playing?'Pause project GIFs':'Play project GIFs');
+}
+motionControl.hidden=false;
+motionControl.addEventListener('click',()=>displayFlows(motionControl.dataset.playing!=='true'));
+reducedMotion.addEventListener('change',()=>displayFlows(!reducedMotion.matches));
+displayFlows(!reducedMotion.matches);
